@@ -28,8 +28,16 @@ fi
 
 
 if [ ! -f base/SCZ180_sc503_std.rom ]; then
-    version=3.6.0
+    version=3.7.0-dev.29
     curl -fsSL "https://github.com/wwarthen/RomWBW/releases/download/v$version/RomWBW-v$version-Package.zip" \
         -o "$work/romwbw.zip"
     unzip -o -j "$work/romwbw.zip" Binary/SCZ180_sc503_std.rom -d base
+fi
+
+
+if [ ! -f base/SCZ180_sc503_std.com ]; then
+    version=3.7.0-dev.29
+    curl -fsSL "https://github.com/wwarthen/RomWBW/releases/download/v$version/RomWBW-v$version-Package.zip" \
+        -o "$work/romwbw.zip"
+    unzip -o -j "$work/romwbw.zip" Binary/SCZ180_sc503_std.com -d base
 fi

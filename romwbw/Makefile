@@ -3,7 +3,7 @@ SJASM ?= tools/sjasmplus
 EMU ?= ../../romwbw_emu/src/romwbw_emu
 PORT_SRC = $(wildcard port/*.asm port/*.inc $(UPSTREAM)/src/*.asm $(UPSTREAM)/src/*.inc)
 
-all: build/xcpm-rc2014.rom build/xcpm-emu.rom build/xcpm-sc503.rom build/SC503.COM build/xcpm.img
+all: build/xcpm-rc2014.rom build/xcpm-emu.rom build/xcpm-sc503.rom build/xcpm-sc503-app.com build/xcpm.img
 
 build/xcpm-rc2014.rom: build/hw/loader.bin build/hw/combined.bin build/hw/xcpm.sym base/RC2014_std.rom tools/build_rom.py
 	python3 tools/build_rom.py base/RC2014_std.rom build/hw/combined.bin build/hw/xcpm.sym build/hw/loader.bin $@
@@ -13,6 +13,17 @@ build/xcpm-emu.rom: build/emu/loader.bin build/emu/combined.bin build/emu/xcpm.s
 
 build/xcpm-sc503.rom: build/sc503/loader.bin build/sc503/combined.bin build/sc503/xcpm.sym base/SCZ180_sc503_std.rom tools/build_rom.py
 	python3 tools/build_rom.py base/SCZ180_sc503_std.rom build/sc503/combined.bin build/sc503/xcpm.sym build/sc503/loader.bin $@
+
+build/xcpm-sc503-app.com: build/sc503app/loader.bin build/sc503/kernel.bin base/SCZ180_sc503_std.com tools/build_app.py
+	python3 tools/build_app.py base/SCZ180_sc503_std.com build/sc503/kernel.bin build/sc503app/loader.bin build/sc503app/app.inc $@
+
+build/sc503app/app.inc: base/SCZ180_sc503_std.com tools/build_app.py
+	mkdir -p build/sc503app
+	python3 tools/build_app.py --inc base/SCZ180_sc503_std.com $@
+
+build/sc503app/loader.bin: port/loader.asm port/hw.inc build/sc503/layout.inc build/sc503app/app.inc
+	mkdir -p build/sc503app
+	cd port && ../$(SJASM) --nologo --msg=war -DSC503 -DSC503APP -I../build/sc503app -I../build/sc503 --raw=../$@ loader.asm
 
 build/sc503/combined.bin: $(PORT_SRC)
 	mkdir -p build/sc503
@@ -62,9 +73,6 @@ $(UPSTREAM)/build/MORE.COM $(UPSTREAM)/build/BENCH.COM &: $(UPSTREAM)/build/xcpm
 build/CLOCK.COM: port/clock.asm
 	mkdir -p build
 	$(SJASM) --nologo --msg=war --raw=$@ $<
-
-build/SC503.COM: build/CLOCK.COM
-	cp $< $@
 
 build/SETDEF.COM: port/setdef.asm
 	mkdir -p build
