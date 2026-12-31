@@ -22,6 +22,9 @@ def main():
         b"copy hello.txt copy.txt\r\nmd test\r\n"
         b"copy hello.txt test\\h.txt\r\ncd test\r\nren g.txt=h.txt\r\n"
         b"type g.txt\r\ncd \\\r\nera copy.txt\r\ndir\r\ndir test\\\r\nfree\r\n"
+        b"md tdir\r\ncopy clock.com tdir\\tdtool.com\r\ncd test\r\n"
+        b"tdtool\r\npath a:\\tdir\r\npath\r\ntdtool\r\nclock\r\ncd \\\r\n"
+        b"path none\r\ntdtool\r\npath clear\r\n"
     )
     image = BUILD / "xcpm-test.img"
     subprocess.run([
@@ -47,6 +50,9 @@ def main():
         "HELLO    TXT",
         "A: G        TXT",
         "K free",
+        "TDTOOL?",
+        "Folder search path: A:\\TDIR",
+        "Folder search path: (none)",
     ]
     for text in expected:
         assert text in output, f"missing {text!r}\n{output}"

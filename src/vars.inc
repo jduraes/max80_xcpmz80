@@ -139,7 +139,12 @@ cccl		equ	fcnt+3		; cwdchk: the folder, 3 bytes
 dfree		equ	(cccl+3+31) & 0FFE0h ; each drive's free clusters, 3 bytes in
 					; 4, FFFFFFh not counted since the mount,
 					; in one page
-BSSEND		equ	dfree+NDRV*4
+FPNMAX		equ	4
+FPLEN		equ	32
+fpn		equ	dfree+NDRV*4	; PATH command: folder count, search index,
+fpi		equ	fpn+1		; and FPNMAX NUL-ended folder strings
+fpaths		equ	fpi+1
+BSSEND		equ	fpaths+FPNMAX*FPLEN
 PZLEN		equ	0B0h
 CBSS		equ	COMMON_END
 pzbuf		equ	CBSS

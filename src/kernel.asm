@@ -378,7 +378,7 @@ runprog: ld	(tailp),hl
 	or	a
 	jr	z,rp_p
 	call	rp_try
-	jr	z,rp_1
+	jp	z,rp_1
 	scf
 	ret
 rp_p:	ld	hl,scb+SCB_PATH		; else the search path in the SCB
@@ -406,12 +406,14 @@ rp_p4:	ld	a,c
 rp_dup:	or	0FFh			; NZ: not found there
 rp_p5:	pop	bc
 	pop	hl
-	jr	z,rp_1
+	jp	z,rp_1
 	inc	hl
 	djnz	rp_p1
-rp_pe:	ld	a,(rootf)		; then the same drives' roots, if a
-	or	a			; drive is in a folder
+rp_pe:	ld	a,(rootf)		; folder PATH folders, then the same
+	or	a			; drives' roots, if a drive is in a folder
 	jr	nz,rp_e
+	call	rp_fpaths
+	jp	z,rp_1
 	ld	hl,cwdcl
 	ld	b,NDRV*2
 rp_p2:	or	(hl)
@@ -446,6 +448,49 @@ fextq:	ld	de,CFCB+9
 	ld	bc,3
 	ldir
 	jp	fopenq
+
+; Folder PATH list: try cmdfcb's .COM in each stored folder, in order.
+; Z with CFCB open on a match, NZ when none holds it.
+rp_fpaths:
+	xor	a
+	ld	(fpi),a
+rpf_1:	ld	a,(fpn)
+	or	a
+	jr	z,rpf_no
+	ld	a,(fpi)
+	ld	hl,fpn
+	cp	(hl)
+	jr	nc,rpf_no
+	add	a,a
+	add	a,a
+	add	a,a
+	add	a,a
+	add	a,a
+	ld	e,a
+	ld	d,0
+	ld	hl,fpaths
+	add	hl,de
+	ld	a,(hl)
+	or	a
+	jr	z,rpf_nx
+	ld	a,0FFh
+	ld	(dirovd),a	; walk from the drive's current folder, as cwd does
+	call	walk
+	jr	nz,rpf_nx
+	ld	hl,dircl
+	ld	de,dirov
+	call	cp3
+	ld	a,(drvnum)
+	ld	(dirovd),a
+	inc	a		; drvnum -> FCB drive byte 1-16
+	call	rp_try
+	ret	z
+rpf_nx:	ld	a,(fpi)
+	inc	a
+	ld	(fpi),a
+	jr	rpf_1
+rpf_no:	or	1
+	ret
 
 rp_1:	xor	a
 	ld	(rootf),a

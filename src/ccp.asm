@@ -239,6 +239,8 @@ btab:	db	"DI",'R'+80h
 	dw	crmdir
 	db	"R",'D'+80h
 	dw	crmdir
+	db	"PAT",'H'+80h
+	dw	cpath
 	db	0
 
 ; CD path, CHDIR: the current folder of the path's drive. CD alone, PWD:
@@ -265,6 +267,154 @@ crmdir:	call	cmr_0
 	call	xrmdir
 cmr_1:	jp	nz,sherr
 	jp	shell
+
+; PATH [folder[,folder...]]: show or set up to FPNMAX folders searched for
+; NAME.COM between the drive search path's folders and the drive roots.
+; PATH NONE or PATH CLEAR empties it. SETDEF sets the drives searched.
+cpath:	call	skipsp
+	or	a
+	jp	z,cpath_show
+	ld	de,c_kw_none
+	call	cpath_kw
+	jp	z,cpath_clr
+	ld	de,c_kw_clear
+	call	cpath_kw
+	jp	z,cpath_clr
+	xor	a
+	ld	(fpn),a
+	ld	b,0
+cp_path1:
+	push	bc
+	call	cp_sep
+	pop	bc
+	ld	a,(hl)
+	or	a
+	jp	z,cpath_show
+	ld	a,b
+	cp	FPNMAX
+	jp	nc,cpath_show
+	add	a,a
+	add	a,a
+	add	a,a
+	add	a,a
+	add	a,a
+	ld	e,a
+	ld	d,0
+	ld	ix,fpaths
+	add	ix,de		; IX = start of slot B, DE = current write pos
+	push	ix
+	pop	de
+	ld	c,0
+cp_tok:	ld	a,(hl)
+	or	a
+	jr	z,cp_tokend
+	cp	' '
+	jr	z,cp_tokend
+	cp	','
+	jr	z,cp_tokend
+	cp	';'
+	jr	z,cp_tokend
+	ld	a,c
+	cp	FPLEN-1
+	jr	nc,cp_tokn
+	ld	a,(hl)
+	ld	(de),a
+	inc	de
+	inc	c
+cp_tokn:	inc	hl
+	jr	cp_tok
+cp_tokend:
+	xor	a
+	ld	(de),a
+	ld	a,c
+	or	a
+	jr	z,cp_path1
+	inc	b
+	ld	a,b
+	ld	(fpn),a
+	jr	cp_path1
+
+cp_sep:	ld	a,(hl)
+	cp	' '
+	jr	z,cps_1
+	cp	09h
+	jr	z,cps_1
+	cp	','
+	jr	z,cps_1
+	cp	';'
+	ret	nz
+cps_1:	inc	hl
+	jr	cp_sep
+
+cpath_kw:
+	push	hl
+cwk_1:	ld	a,(de)
+	or	a
+	jr	z,cwk_2
+	cp	(hl)
+	jr	nz,cwk_no
+	inc	de
+	inc	hl
+	jr	cwk_1
+cwk_2:	ld	a,(hl)
+	or	a
+	jr	z,cwk_yes
+	cp	' '
+	jr	z,cwk_yes
+	cp	','
+	jr	nz,cwk_no
+cwk_yes:xor	a
+	pop	hl
+	ret
+cwk_no:	pop	hl
+	or	1
+	ret
+
+cpath_clr:
+	xor	a
+	ld	(fpn),a
+cpath_show:
+	call	crlf
+	ld	hl,c_pathmsg
+	call	pstr
+	ld	a,(fpn)
+	or	a
+	jr	z,cp_none
+	ld	b,0
+cps_2:	ld	a,b
+	or	a
+	jr	z,cps_3
+	push	bc
+	ld	a,','
+	call	kputc
+	ld	a,' '
+	call	kputc
+	pop	bc
+cps_3:	ld	a,b
+	add	a,a
+	add	a,a
+	add	a,a
+	add	a,a
+	add	a,a
+	ld	e,a
+	ld	d,0
+	push	bc
+	ld	hl,fpaths
+	add	hl,de
+	call	pstr
+	pop	bc
+	inc	b
+	ld	a,(fpn)
+	cp	b
+	jr	nz,cps_2
+	jp	shell
+cp_none:call	pmsg
+	db	"(none)",0
+	jp	shell
+
+c_kw_none:db	"NONE",0
+c_kw_clear:db	"CLEAR",0
+c_pathmsg:db	"Folder search path: ",0
 cmr_0:	call	skipsp			; a name, or What?
 	or	a
 	ret	nz
@@ -1171,6 +1321,7 @@ chtab:	db	"DIR, LS [d:][name]",09h,"list files",0
 	db	"USER n, FREE [d:], CLS, CLEAR, VER",0
 	db	"D:",09h,09h,09h,"change drive",0
 	db	"CD, CHDIR [path], PWD",09h,"change or show the folder",0
+	db	"PATH [folder,...]",09h,"folder search path (SETDEF: drives)",0
 	db	"MD, MKDIR path",09h,09h,"make a folder",0
 	db	"RD, RMDIR path",09h,09h,"remove an empty folder",0
 	db	"NAME",09h,09h,09h,"run NAME.COM, NAME.SUB or NAME.BAT",0
