@@ -32,9 +32,18 @@ ERR_NOTRDY	equ	-14
 
 ; Inline bank selection: no return address or saved flags live in the bank
 ; being replaced. RC2014's 512K/512K memory board selects 16K pages at
-; ports 78h and 79h. Callers do not rely on A or the flags afterward.
+; ports 78h and 79h. SC503 uses the Z180 BBR at F9h, with RomWBW's RAM
+; bank encoding. Callers do not rely on A or the flags afterward.
 	macro	BANKSET
 	ld	(HB_CURBNK),a
+	ifdef	SC503
+	rlca
+	xor	021h
+	and	03Fh
+	rlca
+	rlca
+	db	0EDh,079h,0F9h
+	else
 	ifdef	EMU
 	out	(078h),a
 	else
@@ -44,6 +53,7 @@ ERR_NOTRDY	equ	-14
 	out	(078h),a
 	inc	a
 	out	(079h),a
+	endif
 	endif
 	endm
 

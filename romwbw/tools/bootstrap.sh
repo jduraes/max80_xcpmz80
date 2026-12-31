@@ -25,3 +25,11 @@ if [ ! -f base/emu_avw.rom ]; then
     curl -fsSL "https://github.com/avwohl/romwbw_disks/releases/download/v0-romwbw-3.6.0/emu_avw-v0-3.6.0.rom" \
         -o base/emu_avw.rom
 fi
+
+
+if [ ! -f base/SCZ180_sc503_std.rom ]; then
+    version=3.6.0
+    curl -fsSL "https://github.com/wwarthen/RomWBW/releases/download/v$version/RomWBW-v$version-Package.zip" \
+        -o "$work/romwbw.zip"
+    unzip -o -j "$work/romwbw.zip" Binary/SCZ180_sc503_std.rom -d base
+fi
