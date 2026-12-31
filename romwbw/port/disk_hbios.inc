@@ -118,6 +118,8 @@ pf_0:	ld	(hl),a
 	call	ptptr
 	push	hl
 	pop	iy
+	xor	a
+	ld	(iy+3),a
 	ld	a,(de)
 	cp	18h
 	jr	z,pf_b
@@ -175,7 +177,7 @@ pf_t:	ld	hl,1FEh
 	cp	0Ch
 	jr	z,pf_f
 	cp	0Eh
-	jr	nz,pf_no
+	jr	nz,pf_next
 pf_f:	add	hl,bc
 	ld	a,(hl)
 	ld	(iy+0),a
@@ -186,11 +188,11 @@ pf_f:	add	hl,bc
 	ld	a,(hl)
 	ld	(iy+2),a
 	cp	1Fh
-	jr	nc,pf_no
+	jr	nc,pf_next
 	inc	hl
 	ld	a,(hl)
 	or	a
-	jr	nz,pf_no
+	jr	nz,pf_next
 	inc	hl
 	ld	a,(hl)
 	ld	(iy+4),a
@@ -210,12 +212,18 @@ pf_f:	add	hl,bc
 pf_s:	ld	a,(iy+0)
 	or	(iy+1)
 	or	(iy+2)
-	jr	z,pf_no
+	jr	z,pf_next
 	call	pfsel
 	jp	pf_ok
 pf_x:	ld	a,(iy+3)
 	or	a
 	ret	z
+pf_next:ld	a,(iy+3)
+	inc	a
+	cp	4
+	jr	nc,pf_no
+	ld	(iy+3),a
+	jp	pf_t
 pf_no:	ld	a,E_BADDRV
 	or	a
 	ret

@@ -90,7 +90,7 @@ run: all
 		--disk0=build/xcpm.img --boot=Z
 
 test: all
-	python3 tools/test_emu.py
+	EMU=$(EMU) python3 tools/test_emu.py
 
 software:
 	tools/deploy_software.sh

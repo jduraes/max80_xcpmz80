@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -6,7 +7,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parent.parent
 UPSTREAM = ROOT.parent
 BUILD = ROOT / "build" / "test"
-EMU = UPSTREAM.parent / "romwbw_emu" / "src" / "romwbw_emu"
+EMU = Path(os.environ.get("EMU", str(UPSTREAM.parent / "romwbw_emu" / "src" / "romwbw_emu")))
 
 
 def clean(data):

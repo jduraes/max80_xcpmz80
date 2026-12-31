@@ -1,16 +1,27 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
-ROMWBW=${ROMWBW:-../../RomWBW}
+ROMWBW_SRC=${ROMWBW_SRC:-/mnt/GitHub/RomWBW}
+ROMWBW=${ROMWBW:-/home/miguel/xcpm-romwbw/romwbw-live-wt}
+if [ ! -d "$ROMWBW/Source/HBIOS" ]; then
+	git -C "$ROMWBW_SRC" worktree add --detach "$ROMWBW" master
+fi
+if [ ! -e "$ROMWBW/Tools/Linux" ]; then
+	ln -s "$ROMWBW_SRC/Tools/Linux" "$ROMWBW/Tools/Linux"
+fi
+for f in "$ROMWBW_SRC"/Source/Fonts/font*.bin; do
+	[ -e "$f" ] || continue
+	base=$(basename "$f")
+	[ -e "$ROMWBW/Source/Fonts/$base" ] || cp "$f" "$ROMWBW/Source/Fonts/$base"
+	asm="${base%.bin}.asm"
+	if [ ! -e "$ROMWBW/Source/Fonts/$asm" ] && [ -e "$ROMWBW_SRC/Source/Fonts/$asm" ]; then
+		cp "$ROMWBW_SRC/Source/Fonts/$asm" "$ROMWBW/Source/Fonts/$asm"
+	fi
+done
 cp config/SCZ180_sc503_live.asm "$ROMWBW/Source/HBIOS/Config/"
-python3 - "$ROMWBW" <<'PY'
-import sys
-from pathlib import Path
-root = Path(sys.argv[1])
-stock = Path("base/SCZ180_sc503_std.com").read_bytes()
-(root / "Source/ZSDOS/zsys_wbw.bin").write_bytes(stock[-0x3000:])
-PY
-make -C "$ROMWBW/Tools/unix" -j2 all
+if [ ! -f "$ROMWBW/Source/ZSDOS/zsys_wbw.bin" ]; then
+	cp "$ROMWBW_SRC/Source/ZSDOS/zsys_wbw.bin" "$ROMWBW/Source/ZSDOS/"
+fi
 make -C "$ROMWBW/Source/Fonts"
 make -C "$ROMWBW/Source/HBIOS" ROM=SCZ180_sc503_live clean
 make -C "$ROMWBW/Source/HBIOS" ROM=SCZ180_sc503_live SCZ180_sc503_live.com

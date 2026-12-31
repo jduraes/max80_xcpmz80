@@ -38,11 +38,12 @@ ERR_NOTRDY	equ	-14
 	ld	(HB_CURBNK),a
 	ifdef	SC503
 	rlca
+	jr	nc,$+4
 	xor	021h
 	and	03Fh
 	rlca
 	rlca
-	db	0EDh,079h,0F9h
+	db	0EDh,039h,0F9h
 	else
 	ifdef	EMU
 	out	(078h),a
