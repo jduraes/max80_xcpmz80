@@ -275,7 +275,7 @@ kpoll:	push	af
 	push	bc
 	push	de
 	push	hl
-	ld	a,(KPEND)
+kp_top:	ld	a,(KPEND)
 	or	a
 	jp	z,kp_host
 	ld	e,a
@@ -284,7 +284,9 @@ kpoll:	push	af
 	xor	a
 	ld	(KPEND),a
 	jp	kp_store
-kp_host:ld	b,BF_CIOIST
+kp_host:call	kp_room		; never pop from HBIOS when KRING is full:
+	jp	z,kp_done	; an unread char must stay in HBIOS for flow control
+	ld	b,BF_CIOIST
 	ld	c,CIO_CONSOLE
 	call	HB_INVOKE
 	or	a
@@ -296,7 +298,7 @@ kp_host:ld	b,BF_CIOIST
 	call	HB_INVOKE
 	ld	a,e
 	call	kfilter
-	jp	c,kp_done
+	jp	c,kp_top
 	ld	e,a
 	call	kp_room
 	jp	z,kp_done
@@ -306,6 +308,7 @@ kp_store:ld	a,(KFILL)
 	ld	(hl),e
 	ld	a,b
 	ld	(KFILL),a
+	jr	kp_top		; keep draining HBIOS into KRING until empty or full
 kp_done:pop	hl
 	pop	de
 	pop	bc
