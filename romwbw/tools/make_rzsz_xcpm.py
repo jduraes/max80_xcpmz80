@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Build RZ.COM for XCPM from RomWBW's RZ.COM.
+"""Build XCPM-compatible RZ.COM or SZ.COM from RomWBW's builds.
 
 RomWBW RZ and SZ check the WBWSTAMP marker ('W', ~'W') at 0040h/0041h. XCPM's
 page zero uses 0040h for RSXSTUB (CALL 0005h / JP rsxret), so that check
-fails on XCPM. Skip only the two JR NZ branches on the stamp check; RZ's
+fails on XCPM. Skip only the two JR NZ branches on the stamp check; their
 HBIOS SYSGET CIOFN checks and FastPath I/O remain intact.
 """
 import argparse
