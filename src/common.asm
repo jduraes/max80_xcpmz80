@@ -24,7 +24,7 @@ ISRSP		equ	CVARS+20h	; the stack the tick came in on
 usersp		equ	CVARS+22h	; the program's stack, in the BDOS
 kstk		equ	CVARS+24h	; the stack the BDOS runs on
 shsp		equ	CVARS+26h	; the kernel's stack, in rsxcall
-ESCST		equ	CVARS+28h	; 0, 1 after ESC, 2 after ESC =, 3 the column
+ESCST		equ	CVARS+28h	; 0, 1 after ESC, 2 after ESC =, 3 the column, 4/5 ANSI pass
 ESCROW		equ	CVARS+29h	; ESC ='s row, + 20h
 DIM		equ	CVARS+2Ah	; nonzero: ESC ) print, the second style
 CURHID		equ	CVARS+2Bh	; nonzero: ESC 0, no cursor

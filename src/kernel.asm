@@ -28,7 +28,7 @@ kmain:	ld	hl,BSS			; zero the variables
 	call	pmsg
 	db	"K TPA",0Dh,0Ah
 	ifdef	ROMWBW
-	db	"Terminal: Soroc IQ-120 over an ANSI terminal",0Dh,0Ah,0
+	db	"Terminal: ANSI/VT100 + Soroc IQ-120 on ANSI",0Dh,0Ah,0
 	else
 	db	"Terminal: Soroc IQ-120, TeleVideo 912/920, ADM-3A",0Dh,0Ah,0
 	endif
@@ -157,10 +157,14 @@ psign:	ld	hl,signon
 	ld	a,'K'
 	jp	kputc
 
+	ifdef	SC503
+signon:	db	"XCP/M-Z80 v0.2 for RomWBW on SC503, ",0
+	else
 	ifdef	ROMWBW
 signon:	db	"XCP/M-Z80 v0.2 for RomWBW on RC2014, ",0
 	else
 signon:	db	"XCP/M-Z80 v0.2 for the Lobo MAX-80, ",0
+	endif
 	endif
 
 ; The boot sector puts the boot device here: 0 floppy, 1 SASI

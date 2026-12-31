@@ -65,6 +65,11 @@ def main():
     os_image[0x0F00:0x0F00 + len(common)] = common
     rom[ZSYS_OFFSET:ZSYS_OFFSET + 0x3000] = os_image.ljust(0x3000, b"\0")
     rom[KERNEL_BANK_OFFSET:KERNEL_BANK_OFFSET + BANK] = kernel.ljust(BANK, b"\0")
+    for bank_start in (BANK, KERNEL_BANK_OFFSET):
+        part_sum = sum(rom[bank_start:bank_start + BANK - 1])
+        rom[bank_start + BANK - 1] = (-part_sum) & 0xFF
+    for bank_start in (BANK, KERNEL_BANK_OFFSET):
+        assert sum(rom[bank_start:bank_start + BANK]) % 256 == 0
     args.output.write_bytes(rom)
 
 

@@ -1,5 +1,6 @@
-; Soroc IQ-120 console on RomWBW's current HBIOS console. Cursor and
-; editing sequences are translated to ANSI for a serial terminal.
+; Console on RomWBW's current HBIOS serial console. Soroc IQ-120 codes
+; from legacy MAX-80 apps are translated to ANSI; native VT100/ANSI
+; sequences (ESC [ CSI and other escape sequences) pass straight through.
 
 crtout:	push	af
 	push	bc
@@ -13,13 +14,13 @@ crtout:	push	af
 	jp	nz,co_esc
 	ld	a,c
 	cp	1Bh
-	jr	z,co_start
+	jp	z,co_start
 	cp	20h
-	jr	c,co_ctl
+	jp	c,co_ctl
 	ld	a,(CURCOL)
 	inc	a
 	cp	COLS
-	jr	c,co_pcol
+	jp	c,co_pcol
 	xor	a
 co_pcol:ld	(CURCOL),a
 co_send:ld	a,c
@@ -35,45 +36,45 @@ co_state:
 	ld	(ESCST),a
 	jp	co_done
 co_ctl:	cp	0Dh
-	jr	z,co_cr
+	jp	z,co_cr
 	cp	0Ah
-	jr	z,co_send
+	jp	z,co_send
 	cp	08h
-	jr	z,co_bs
+	jp	z,co_bs
 	cp	09h
-	jr	z,co_tab
+	jp	z,co_tab
 	cp	07h
-	jr	z,co_send
+	jp	z,co_send
 	cp	0Bh
-	jr	z,co_up
+	jp	z,co_up
 	cp	0Ch
-	jr	z,co_right
+	jp	z,co_right
 	cp	1Ah
-	jr	z,co_clear
+	jp	z,co_clear
 	cp	1Eh
-	jr	z,co_home
+	jp	z,co_home
 	jp	co_done
 co_cr:	xor	a
 co_cset:ld	(CURCOL),a
-	jr	co_send
+	jp	co_send
 co_bs:	ld	a,(CURCOL)
 	or	a
-	jr	z,co_send
+	jp	z,co_send
 	dec	a
-	jr	co_cset
+	jp	co_cset
 co_tab:	ld	a,(CURCOL)
 	add	a,8
 	and	0F8h
 	cp	COLS
-	jr	c,co_cset
+	jp	c,co_cset
 	xor	a
-	jr	co_cset
+	jp	co_cset
 co_up:	ld	hl,ansi_up
 	jp	co_str
 co_right:ld	a,(CURCOL)
 	inc	a
 	cp	COLS
-	jr	nc,co_done
+	jp	nc,co_done
 	ld	(CURCOL),a
 	ld	hl,ansi_right
 	jp	co_str
@@ -87,33 +88,81 @@ co_clear:xor	a
 co_str:	call	hbstr
 	jp	co_done
 
-co_esc:	cp	2
-	jr	z,co_row
-	jr	nc,co_col
+co_esc:	cp	4
+	jp	z,co_csi_pass
+	cp	5
+	jp	z,co_ss3_pass
+	cp	2
+	jp	z,co_row
+	cp	3
+	jp	c,co_esc_sorc
+	jp	co_col
+
+co_esc_sorc:
+	ld	a,c
+	cp	'['
+	jp	z,co_ansi_csi
+	cp	'O'
+	jp	z,co_ansi_ss3
+	cp	'='
+	jp	z,co_eq
+	cp	'*'
+	jp	z,co_clear
+	cp	'Y'
+	jp	z,co_eos
+	cp	'T'
+	jp	z,co_eol
+	cp	'E'
+	jp	z,co_ins
+	cp	'R'
+	jp	z,co_del
+	cp	')'
+	jp	z,co_inv
+	cp	'('
+	jp	z,co_nrm
+	cp	'0'
+	jp	z,co_hide
+	cp	'1'
+	jp	z,co_show
+	jp	co_ansi_esc
+
+co_csi_pass:
+	ld	a,c
+	cp	040h
+	jp	c,co_csi_cont
 	xor	a
 	ld	(ESCST),a
-	ld	a,c
-	cp	'='
-	jr	z,co_eq
-	cp	'*'
-	jr	z,co_clear
-	cp	'Y'
-	jr	z,co_eos
-	cp	'T'
-	jr	z,co_eol
-	cp	'E'
-	jr	z,co_ins
-	cp	'R'
-	jr	z,co_del
-	cp	')'
-	jr	z,co_inv
-	cp	'('
-	jr	z,co_nrm
-	cp	'0'
-	jr	z,co_hide
-	cp	'1'
-	jr	z,co_show
-	jp	co_done
+	jp	co_send
+co_csi_cont:
+	ld	a,4
+	ld	(ESCST),a
+	jp	co_send
+
+co_ss3_pass:
+	xor	a
+	ld	(ESCST),a
+	jp	co_send
+
+co_ansi_csi:
+	ld	a,1Bh
+	call	hbout
+	ld	a,'['
+	call	hbout
+	ld	a,4
+	jp	co_state
+
+co_ansi_ss3:
+	ld	a,1Bh
+	call	hbout
+	ld	a,'O'
+	call	hbout
+	ld	a,5
+	jp	co_state
+
+co_ansi_esc:
+	ld	a,1Bh
+	call	hbout
+	jp	co_send
 co_eq:	ld	a,2
 	jp	co_state
 co_row:	ld	a,c
@@ -181,17 +230,17 @@ hbstr:	ld	a,(hl)
 	call	hbout
 	pop	hl
 	inc	hl
-	jr	hbstr
+	jp	hbstr
 hbnum:	ld	b,0
 hbn_1:	inc	b
 	sub	10
-	jr	nc,hbn_1
+	jp	nc,hbn_1
 	add	a,10
 	dec	b
 	push	af
 	ld	a,b
 	or	a
-	jr	z,hbn_2
+	jp	z,hbn_2
 	add	a,'0'
 	call	hbout
 hbn_2:	pop	af
@@ -228,29 +277,29 @@ kpoll:	push	af
 	push	hl
 	ld	a,(KPEND)
 	or	a
-	jr	z,kp_host
+	jp	z,kp_host
 	ld	e,a
 	call	kp_room
-	jr	z,kp_done
+	jp	z,kp_done
 	xor	a
 	ld	(KPEND),a
-	jr	kp_store
+	jp	kp_store
 kp_host:ld	b,BF_CIOIST
 	ld	c,CIO_CONSOLE
 	call	HB_INVOKE
 	or	a
-	jr	z,kp_done
+	jp	z,kp_done
 	bit	7,a
-	jr	nz,kp_done
+	jp	nz,kp_done
 	ld	b,BF_CIOIN
 	ld	c,CIO_CONSOLE
 	call	HB_INVOKE
 	ld	a,e
 	call	kfilter
-	jr	c,kp_done
+	jp	c,kp_done
 	ld	e,a
 	call	kp_room
-	jr	z,kp_done
+	jp	z,kp_done
 kp_store:ld	a,(KFILL)
 	ld	l,a
 	ld	h,high KRING
@@ -270,64 +319,18 @@ kp_room:ld	a,(KFILL)
 	cp	b
 	ret
 
-; Terminal arrows to the MAX-80's UP, DOWN, LEFT and RIGHT. A non-arrow
-; ESC is returned first and its following byte is left pending for the
-; next poll, so ESC remains a Meta prefix in the editors.
-kfilter:ld	b,a
-	ld	a,(KSTATE)
-	or	a
-	jr	z,kf_normal
-	dec	a
-	jr	z,kf_prefix
-	xor	a
-	ld	(KSTATE),a
-	ld	a,b
-	cp	'A'
-	jr	z,kf_up
-	cp	'B'
-	jr	z,kf_down
-	cp	'C'
-	jr	z,kf_right
-	cp	'D'
-	jr	z,kf_left
-	scf
+; Raw VT100/ANSI keyboard pass-through: applications receive ESC and CSI
+; sequences unmodified and bare ESC immediately (ANSI apps decode arrows
+; and bare ESC with their own timeout). A = char, CF = 0.
+kfilter:or	a
 	ret
-kf_up:ld	a,1Ch
-	ret
-kf_down:ld	a,1Dh
-	ret
-kf_right:ld	a,1Fh
-	ret
-kf_left:ld	a,1Eh
-	ret
-kf_normal:ld	a,b
-	cp	1Bh
-	jr	nz,kf_literal
-	ld	a,1
-kf_seq:	ld	(KSTATE),a
-	scf
-	ret
-kf_prefix:ld	a,b
-	cp	'['
-	jr	z,kf_second
-	cp	'O'
-	jr	z,kf_second
-	xor	a
-	ld	(KSTATE),a
-	ld	a,b
-	ld	(KPEND),a
-	ld	a,1Bh
-kf_literal:or	a
-	ret
-kf_second:ld	a,2
-	jr	kf_seq
 kpeek:	push	hl
 	ld	a,(KTAKE)
 	ld	l,a
 	ld	a,(KFILL)
 	cp	l
 	ld	a,0
-	jr	z,kk_1
+	jp	z,kk_1
 	ld	h,high KRING
 	ld	a,(hl)
 kk_1:	pop	hl
@@ -335,7 +338,7 @@ kk_1:	pop	hl
 kbdin:	push	bc
 	push	hl
 ci1:	call	kbdst
-	jr	z,ci1
+	jp	z,ci1
 	ld	a,(KTAKE)
 	ld	l,a
 	ld	h,high KRING
