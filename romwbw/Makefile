@@ -11,8 +11,11 @@ build/xcpm-rc2014.rom: build/hw/loader.bin build/hw/combined.bin build/hw/xcpm.s
 build/xcpm-emu.rom: build/emu/loader.bin build/emu/combined.bin build/emu/xcpm.sym base/emu_avw.rom tools/build_rom.py
 	python3 tools/build_rom.py base/emu_avw.rom build/emu/combined.bin build/emu/xcpm.sym build/emu/loader.bin $@
 
-build/xcpm-sc503.rom: build/sc503/loader.bin build/sc503/combined.bin build/sc503/xcpm.sym base/SCZ180_sc503_std.rom tools/build_rom.py
-	python3 tools/build_rom.py base/SCZ180_sc503_std.rom build/sc503/combined.bin build/sc503/xcpm.sym build/sc503/loader.bin $@
+build/xcpm-sc503.rom: build/sc503/loader.bin build/sc503/combined.bin build/sc503/xcpm.sym base/SCZ180_sc503_xcpm.rom tools/build_rom.py
+	python3 tools/build_rom.py base/SCZ180_sc503_xcpm.rom build/sc503/combined.bin build/sc503/xcpm.sym build/sc503/loader.bin $@
+
+base/SCZ180_sc503_xcpm.rom: config/SCZ180_sc503_xcpm.asm tools/build_rom_hbios.sh
+	tools/build_rom_hbios.sh
 
 build/xcpm-sc503-app.com: build/sc503app/loader.bin build/sc503/kernel.bin base/SCZ180_sc503_live.com tools/build_app.py
 	python3 tools/build_app.py base/SCZ180_sc503_live.com build/sc503/kernel.bin build/sc503app/loader.bin build/sc503app/app.inc $@
