@@ -248,10 +248,21 @@ pzero:	ld	a,0C3h
 	ld	a,(scb+SCB_DRV)
 	or	b
 	ld	(CBUF+4),a
+	ifdef	ROMWBW
+	ld	a,0C3h		; 0008h: JP HB_INVOKE so RomWBW RST 08 HBIOS calls work
+	ld	(CBUF+8),a	; (CLIB's libout/lcopy pointers live in bank B2 page zero)
+	ld	hl,HB_INVOKE
+	ld	(CBUF+9),hl
+	ld	hl,CBUF
+	ld	de,0
+	ld	bc,11
+	call	ucopy
+	else
 	ld	hl,CBUF
 	ld	de,0
 	ld	bc,8
 	call	ucopy
+	endif
 	ld	hl,stub			; rsxcall's call from below the RSXs,
 	ld	de,CBUF			; by way of common memory
 	ld	bc,6

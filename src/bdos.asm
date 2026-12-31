@@ -1,7 +1,7 @@
 ; xcpmz80 BDOS. Runs in A2, called from bdosent in common memory
 ; with C = function and DE = parameter, which in a program's call is a
-; TPA address. Returns HL. The functions of CP/M 2.2 and the ones of
-; CP/M 3 that programs use, on FAT files.
+; TPA address. Returns HL, and A = L as CP/M 2.2 does for byte status.
+; The functions of CP/M 2.2 and the ones of CP/M 3 that programs use, on FAT files.
 
 kbdos:	ld	(bparam),de
 	xor	a
@@ -44,6 +44,7 @@ kb_3:	add	hl,bc
 	jp	(hl)
 
 bdret:	ld	hl,(bret)
+	ld	a,l
 	ret
 
 ; Return FFh, or A (in L, H = 0)
